@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Murder Mystery — Case Solved</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --bg2: #0d1117;
+    --bg3: #161b22;
+    --border: #21262d;
+    --border-glow: #30363d;
+    --text: #c9d1d9;
+    --text-dim: #6e7681;
+    --neon-green: #39d353;
+    --neon-cyan: #58a6ff;
+    --neon-purple: #bc8cff;
+    --neon-yellow: #e3b341;
+    --neon-red: #f85149;
+    --neon-orange: #f0883e;
+    --accent: #1f6feb;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  /* HEADER */
+  .header {
+    position: relative;
+    padding: 60px 40px 50px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(31,111,235,0.05) 0%, transparent 100%);
+    overflow: hidden;
+  }
+
+  .header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+  }
+
+  .header-tag {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--neon-green);
+    text-transform: uppercase;
+    border: 1px solid rgba(57,211,83,0.3);
+    padding: 4px 14px;
+    margin-bottom: 20px;
+    animation: pulse 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 rgba(57,211,83,0); }
+    50% { box-shadow: 0 0 12px rgba(57,211,83,0.3); }
+  }
+
+  .header h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow: 0 0 30px rgba(88,166,255,0.5);
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+
+  .header h1 span {
+    color: var(--neon-cyan);
+  }
+
+  .header-sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+
+  .header-meta {
+    display: flex;
+    gap: 30px;
+    justify-content: center;
+    margin-top: 28px;
+    flex-wrap: wrap;
+  }
+
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .meta-item .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--neon-green);
+    box-shadow: 0 0 6px var(--neon-green);
+    animation: blink 1.5s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  /* CONTAINER */
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 50px 30px;
+  }
+
+  /* PROBLEM STATEMENT */
+  .problem-box {
+    background: linear-gradient(135deg, rgba(31,111,235,0.08), rgba(188,140,255,0.05));
+    border: 1px solid rgba(31,111,235,0.3);
+    border-left: 4px solid var(--neon-cyan);
+    border-radius: 4px;
+    padding: 28px 32px;
+    margin-bottom: 50px;
+    position: relative;
+  }
+
+  .problem-box::before {
+    content: 'CASE FILE';
+    position: absolute;
+    top: -11px; left: 20px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--neon-cyan);
+    background: var(--bg);
+    padding: 0 8px;
+  }
+
+  .problem-box p {
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.8;
+  }
+
+  .highlight {
+    color: var(--neon-yellow);
+    font-weight: 600;
+  }
+
+  /* STEP SECTIONS */
+  .step {
+    margin-bottom: 48px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .step-number {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--bg);
+    background: var(--neon-cyan);
+    padding: 4px 10px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    box-shadow: 0 0 12px rgba(88,166,255,0.4);
+  }
+
+  .step-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 1px;
+  }
+
+  .step-desc {
+    color: var(--text-dim);
+    font-size: 15px;
+    margin-bottom: 16px;
+    padding-left: 4px;
+  }
+
+  /* SQL CODE BLOCK */
+  .sql-block {
+    background: #0d1117;
+    border: 1px solid var(--border-glow);
+    border-top: 2px solid rgba(88,166,255,0.4);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 14px 0;
+    position: relative;
+  }
+
+  .sql-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    background: rgba(255,255,255,0.03);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sql-lang {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--neon-cyan);
+    text-transform: uppercase;
+  }
+
+  .sql-dots {
+    display: flex;
+    gap: 5px;
+  }
+
+  .sql-dots span {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  .sql-dots span:nth-child(1) { background: #f85149; }
+  .sql-dots span:nth-child(2) { background: #e3b341; }
+  .sql-dots span:nth-child(3) { background: #3fb950; }
+
+  .sql-block pre {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13.5px;
+    line-height: 1.8;
+    padding: 20px 24px;
+    overflow-x: auto;
+    color: #c9d1d9;
+  }
+
+  /* SQL Syntax highlighting classes */
+  .kw { color: var(--neon-purple); font-weight: bold; } /* keywords */
+  .fn { color: var(--neon-cyan); } /* functions/operators */
+  .str { color: var(--neon-green); } /* strings */
+  .num { color: var(--neon-orange); } /* numbers */
+  .col { color: #c9d1d9; } /* column names */
+  .tbl { color: var(--neon-yellow); } /* table names */
+  .cmt { color: var(--text-dim); font-style: italic; } /* comments */
+  .op { color: var(--neon-red); } /* operators */
+
+  /* RESULT TABLE */
+  .result-block {
+    margin: 14px 0;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: rgba(57,211,83,0.05);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .result-header span {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--neon-green);
+    text-transform: uppercase;
+  }
+
+  .result-header .rows-badge {
+    margin-left: auto;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    background: rgba(255,255,255,0.05);
+    padding: 2px 8px;
+    border-radius: 2px;
+  }
+
+  .result-table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+  }
+
+  thead tr {
+    background: rgba(255,255,255,0.04);
+  }
+
+  thead th {
+    color: var(--neon-cyan);
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: normal;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border-glow);
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+
+  tbody tr:hover {
+    background: rgba(88,166,255,0.04);
+  }
+
+  tbody td {
+    padding: 9px 14px;
+    color: var(--text);
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  tbody td.highlight-row {
+    color: var(--neon-yellow);
+  }
+
+  /* FINDING CALLOUT */
+  .finding {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    background: rgba(57,211,83,0.06);
+    border: 1px solid rgba(57,211,83,0.25);
+    border-left: 3px solid var(--neon-green);
+    padding: 16px 20px;
+    border-radius: 4px;
+    margin-top: 14px;
+  }
+
+  .finding-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .finding p {
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .finding strong {
+    color: var(--neon-green);
+  }
+
+  /* INTERVIEW TRANSCRIPT */
+  .transcript {
+    background: rgba(188,140,255,0.04);
+    border: 1px solid rgba(188,140,255,0.2);
+    border-left: 3px solid var(--neon-purple);
+    border-radius: 4px;
+    padding: 18px 22px;
+    margin: 12px 0;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text);
+  }
+
+  .transcript .witness {
+    color: var(--neon-purple);
+    font-weight: bold;
+    display: block;
+    margin-bottom: 8px;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .transcript .clue {
+    color: var(--neon-yellow);
+    font-style: italic;
+  }
+
+  /* PART 2 DIVIDER */
+  .part-divider {
+    position: relative;
+    text-align: center;
+    margin: 60px 0 50px;
+  }
+
+  .part-divider::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--neon-red), transparent);
+  }
+
+  .part-divider .label {
+    position: relative;
+    display: inline-block;
+    font-family: 'Orbitron', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--neon-red);
+    background: var(--bg);
+    padding: 0 20px;
+    text-shadow: 0 0 10px rgba(248,81,73,0.5);
+  }
+
+  /* FINAL VERDICT */
+  .verdict {
+    position: relative;
+    text-align: center;
+    background: linear-gradient(135deg, rgba(57,211,83,0.08), rgba(88,166,255,0.05));
+    border: 1px solid rgba(57,211,83,0.3);
+    border-radius: 6px;
+    padding: 40px 40px;
+    margin: 50px 0 30px;
+    overflow: hidden;
+  }
+
+  .verdict::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%; transform: translateX(-50%);
+    width: 400px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--neon-green), transparent);
+  }
+
+  .verdict-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--neon-green);
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .verdict h2 {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(22px, 4vw, 38px);
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 20px rgba(57,211,83,0.4);
+    margin-bottom: 10px;
+  }
+
+  .verdict .name {
+    color: var(--neon-green);
+  }
+
+  .verdict-sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 10px;
+  }
+
+  /* SOURCE BANNER */
+  .source-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 28px;
+    padding: 10px 20px;
+    background: rgba(88,166,255,0.05);
+    border: 1px solid rgba(88,166,255,0.15);
+    border-radius: 4px;
+    flex-wrap: wrap;
+  }
+
+  .source-banner .src-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .source-banner .src-divider {
+    color: var(--border-glow);
+    font-size: 14px;
+  }
+
+  .source-banner a {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--neon-cyan);
+    text-decoration: none;
+    letter-spacing: 0.5px;
+    transition: color 0.2s, text-shadow 0.2s;
+  }
+
+  .source-banner a:hover {
+    color: #fff;
+    text-shadow: 0 0 8px var(--neon-cyan);
+  }
+
+  /* AUTHOR FOOTER */
+  .author-footer {
+    border-top: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(88,166,255,0.03) 0%, transparent 100%);
+    padding: 40px 30px 30px;
+  }
+
+  .author-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .author-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .author-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 16px rgba(88,166,255,0.4);
+    letter-spacing: 2px;
+  }
+
+  .author-links {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 4px;
+  }
+
+  .author-link {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    text-decoration: none;
+    padding: 7px 14px;
+    border: 1px solid var(--border-glow);
+    border-radius: 3px;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .author-link:hover {
+    border-color: var(--neon-cyan);
+    color: var(--neon-cyan);
+    background: rgba(88,166,255,0.06);
+    box-shadow: 0 0 10px rgba(88,166,255,0.15);
+  }
+
+  .author-link .link-icon {
+    font-size: 14px;
+  }
+
+  .author-link.linkedin:hover { border-color: #0a66c2; color: #0a66c2; background: rgba(10,102,194,0.06); box-shadow: 0 0 10px rgba(10,102,194,0.15); }
+  .author-link.github:hover   { border-color: var(--neon-purple); color: var(--neon-purple); background: rgba(188,140,255,0.06); box-shadow: 0 0 10px rgba(188,140,255,0.15); }
+  .author-link.website:hover  { border-color: var(--neon-green); color: var(--neon-green); background: rgba(57,211,83,0.06); box-shadow: 0 0 10px rgba(57,211,83,0.15); }
+
+  .footer-credits {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    width: 100%;
+    text-align: center;
+  }
+
+  .footer-credits p {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  .footer-credits a {
+    color: var(--neon-cyan);
+    text-decoration: none;
+  }
+
+  .footer-credits a:hover {
+    text-decoration: underline;
+  }
+
+  .separator {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 30px 0;
+  }
+
+  /* BADGE for key suspects */
+  .badge {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 2px;
+    margin: 2px;
+  }
+
+  .badge-red { background: rgba(248,81,73,0.15); color: var(--neon-red); border: 1px solid rgba(248,81,73,0.3); }
+  .badge-green { background: rgba(57,211,83,0.15); color: var(--neon-green); border: 1px solid rgba(57,211,83,0.3); }
+  .badge-yellow { background: rgba(227,179,65,0.15); color: var(--neon-yellow); border: 1px solid rgba(227,179,65,0.3); }
+  .badge-cyan { background: rgba(88,166,255,0.15); color: var(--neon-cyan); border: 1px solid rgba(88,166,255,0.3); }
+
+  .query-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    margin: 20px 0 6px;
+    padding-left: 4px;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-tag">// CASE SOLVED</div>
+  <h1>SQL <span>Murder</span> Mystery</h1>
+  <p class="header-sub">A full investigation walkthrough using SQL queries</p>
+  <div class="header-meta">
+    <div class="meta-item"><span class="dot"></span>SQL City — Jan 15, 2018</div>
+    <div class="meta-item"><span class="dot" style="background:var(--neon-purple);box-shadow:0 0 6px var(--neon-purple);animation-delay:0.5s"></span>Crime Type: Murder</div>
+    <div class="meta-item"><span class="dot" style="background:var(--neon-yellow);box-shadow:0 0 6px var(--neon-yellow);animation-delay:1s"></span>Status: Closed</div>
+  </div>
+</header>
+
+<!-- MAIN CONTENT -->
+<div class="container">
+
+  <!-- SOURCE BANNER -->
+  <div class="source-banner">
+    <span class="src-label">📋 Challenge Source</span>
+    <span class="src-divider">·</span>
+    <a href="https://mystery.knightlab.com/" target="_blank">mystery.knightlab.com</a>
+    <span class="src-divider">·</span>
+    <span class="src-label">Northwestern University Knight Lab</span>
+  </div>
+
+  <!-- PROBLEM STATEMENT -->
+  <div class="problem-box">
+    <p>A crime has taken place and the detective needs your help. The crime scene report was lost — all we know is that the crime was a <span class="highlight">murder</span> that occurred on <span class="highlight">January 15, 2018</span> in <span class="highlight">SQL City</span>. Using only SQL queries against the police department's database, identify the murderer and uncover the true villain pulling the strings.</p>
+  </div>
+
+  <!-- PART 1 -->
+
+  <!-- STEP 1 -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-number">STEP 01</div>
+      <div class="step-title">Retrieve the Crime Scene Report</div>
+    </div>
+    <p class="step-desc">Query the <code style="color:var(--neon-yellow)">crime_scene_report</code> table filtering by date, type, and city to recover the lost report.</p>
+
+    <div class="sql-block">
+      <div class="sql-block-header">
+        <span class="sql-lang">SQL</span>
+        <div class="sql-dots"><span></span><span></span><span></span></div>
+      </div>
+      <pre><span class="kw">SELECT</span> <span class="op">*</span>
+<span class="kw">FROM</span>   <span class="tbl">crime_scene_report</span>
+<span class="kw">WHERE</span>  date <span class="op">=</span> <span class="num">20180115</span>
+  <span class="kw">AND</span>  type <span class="op">=</span> <span class="str">"murder"</span>
+  <span class="kw">AND</span>  city <span class="op">=</span> <span class="str">"SQL City"</span></pre>
+    </div>
+
+    <div class="result-block">
+      <div class="result-header">
+        <span>▶ RESULT</span>
+        <span class="rows-badge">1 row</span>
+      </div>
+      <div class="result-table-wrap">
+        <table>
+          <thead><tr><th>date</th><th>type</th><th>description</th><th>city</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>20180115</td>
+              <td><span class="badge badge-red">murder</span></td>
+              <td>Security footage shows that there were 2 witnesses. The first witness lives at the last house on "Northwestern Dr". The second witness, named Annabel, lives somewhere on "Franklin Ave".</td>
+              <td>SQL City</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="finding">
+      <div class="finding-icon">🔎</div>
+      <p><strong>Key Clue:</strong> Two witnesses identified. Witness 1 — last house on <strong>Northwestern Dr</strong>. Witness 2 — named <strong>Annabel</strong>, lives on <strong>Franklin Ave</strong>.</p>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-number">STEP 02</div>
+      <div class="step-title">Identify the Two Witnesses</div>
+    </div>
+    <p class="step-desc">Look up each witness in the <code style="color:var(--neon-yellow)">person</code> table using the clues from the report.</p>
+
+    <p class="query-label">// Query 1 — Highest address number on Northwestern Dr</p>
+    <div class="sql-block">
+      <div class="sql-block-header">
+        <span class="sql-lang">SQL</span>
+        <div class="sql-dots"><span></span><span></span><span></span></div>
+      </div>
+      <pre><span class="kw">SELECT</span> <span class="op">*</span>
+<span class="kw">FROM</span>   <span class="tbl">person</span>
+<span class="kw">WHERE</span>  address_street_name <span class="op">=</span> <span class="str">"Northwestern Dr"</span>
+<span class="kw">ORDER BY</span> address_number <span class="kw">DESC</span>
+<span class="kw">LIMIT</span>  <span class="num">1</span></pre>
+    </div>
+
+    <p class="query-label">// Query 2 — Annabel on Franklin Ave</p>
+    <div class="sql-block">
+      <div class="sql-block-header">
+        <span class="sql-lang">SQL</span>
+        <div class="sql-dots"><span></span><span></span><span></span></div>
+      </div>
+      <pre><span class="kw">SELECT</span> <span class="op">*</span>
+<span class="kw">FROM</span>   <span class="tbl">person</span>
+<span class="kw">WHERE</span>  address_street_name <span class="op">=</span> <span class="str">"Franklin Ave"</span>
+  <span class="kw">AND</span>  name <span class="kw">LIKE</span> <span class="str">"Annabel%"</span></pre>
+    </div>
+
+    <div class="result-block">
+      <div class="result-header">
+        <span>▶ RESULT</span>
+        <span class="rows-badge">2 rows</span>
+      </div>
+      <div class="result-table-wrap">
+        <table>
+          <thead><tr><th>id</th><th>name</th><th>license_id</th><th>address_number</th><th>address_street_name</th><th>ssn</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>14887</td><td class="highlight-row">Morty Schapiro</td><td>118009</td><td>4919</td><td>Northwestern Dr</td><td>111564949</td>
+            </tr>
+            <tr>
+              <td>16371</td><td class="highlight-row">Annabel Miller</td><td>490173</td><td>103</td><td>Franklin Ave</td><td>318771143</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="finding">
+      <div class="finding-icon">🧑‍⚖️</div>
+      <p><strong>Witnesses confirmed:</strong> <strong>Morty Schapiro</strong> (ID: 14887) and <strong>Annabel Miller</strong> (ID: 16371).</p>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-number">STEP 03</div>
+      <div class="step-title">Read the Witness Interviews</div>
+    </div>
+    <p class="step-desc">Pull the interview transcripts for both witnesses from the <code style="color:var(--neon-yellow)">interview</code> table.</p>
+
+    <div class="sql-block">
+      <div class="sql-block-header">
+        <span class="sql-lang">SQL</span>
+        <div class="sql-dots"><span></span><span></span><span></span></div>
+      </div>
+      <pre><span class="kw">SELECT</span> <span class="op">*</span>
+<span class="kw">FROM</span>   <span class="tbl">interview</span>
+<span class="kw">WHERE</span>  person_id <span class="op">=</span> <span class="num">14887</span>
+   <span class="kw">OR</span>  person_id <span class="op">=</span> <span class="num">16371</span></pre>
+    </div>
+
+    <div class="transcript">
+      <span class="witness">🎙 Morty Schapiro (ID: 14887)</span>
+      I heard a gunshot and then saw a man run out. He had a <span class="clue">"Get Fit Now Gym" bag</span>. The membership number on the bag started with <span class="clue">"48Z"</span>. Only <span class="clue">gold members</span> have those bags. The man got into a car with a plate that included <span class="clue">"H42W"</span>.
+    </div>
+
+    <div class="transcript">
+      <span class="witness">🎙 Annabel Miller (ID: 16371)</span>
+      I saw the murder happen, and I recognized the killer from my gym when I was working out last week on <span class="clue">January the 9th</span>.
+    </div>
+
+    <div class="finding">
+      <div class="finding-icon">📌</div>
+      <p><strong>Leads extracted:</strong> <span class="badge badge-yellow">Gym bag starts with "48Z"</span> <span class="badge badge-yellow">Gold member</span> <span class="badge badge-yellow">Plate contains "H42W"</span> <span class="badge badge-yellow">At gym on Jan 9th</span></p>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-number">STEP 04</div>
+      <div class="step-title">Cross-Reference All Clues</div>
+    </div>
+    <p class="step-desc">Use all witness clues to narrow the suspect pool via three separate queries, then find the intersection.</p>
+
+    <p class="query-label">// Query 1 — Gold members whose ID starts with "48Z"</p>
+    <div class="sql-block">
+      <div class="sql-block-header">
+        <span class="sql-lang">SQL</span>
+        <div class="sql-dots"><span></span><span></span><span></span></div>
+      </div>
+      <pre><span class="kw">SELECT</span> <span class="op">*</span>
+<span class="kw">FROM</span>   <span class="tbl">get_fit_now_member</span>
+<span class="kw">WHERE</span>  id <span class="kw">LIKE</span> <span class="str">"48Z%"</span>
+  <span class="kw">AND</span>  membership_status <span class="op">=</span> <span class="str">"gold"</span></pre>
+    </div>
+
+    <div class="result-block">
+      <div class="result-header">
+        <span>▶ RESULT</span>
+        <span class="rows-badge">2 rows</span>
+      </div>
+      <div class="result-table-wrap">
+        <table>
+          <thead><tr><th>id</th><th>person_id</th><th>name</th><th>membership_start_date</th><th>membership_status</th></tr></thead>
+          <tbody>
+            <tr><td>48Z7A</td><td>28819</td><td>Joe Germuska</td><td>20160305</td><td><span class="badge badge-yellow">gold</span></td></tr>
+            <tr><td>48Z55</td><td>67318</td><td>Jeremy Bowers</td><td>20160101</td><td><span class="badge badge-yellow">gold</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="query-label">// Query 2 — License plates containing "H42W"</p>
+    <div class="sql-block">
+      <div class="sql-block-header">
+        <span class="sql-lang">SQL</span>
+        <div class="sql-dots"><span></span><span></span><span></span></div>
+      </div>
+      <pre><span class="kw">SELECT</span> <span class="op">*</span>
+<span class="kw">FROM</span>   <span class="tbl">drivers_license</span>
+<span class="kw">WHERE</span>  plate_number <span class="kw">LIKE</span> <span class="str">"%H42W%"</span></pre>
+    </div>
+
+    <div class="result-block">
+      <div class="result-header">
+        <span>▶ RESULT</span>
+        <span class="rows-badge">3 rows</span>
+      </div>
+      <div class="result-table-wrap">
+        <table>
+          <thead><tr><th>license_id</th><th>age</th><th>gender</th><th>plate_number</th><th>car_make</th><th>car_model</th><th>person_id</th></tr></thead>
+          <tbody>
+            <tr><td>183779</td><td>21</td><td>female</td><td>H42W0X</td><td>Toyota</td><td>Prius</td><td>78193</td></tr>
+            <tr style="background:rgba(88,166,255,0.06)"><td>423327</td><td>30</td><td>male</td><td>0H42W2</td><td>Chevrolet</td><td>Spark LS</td><td class="highlight-row">67318</td></tr>
+            <tr><td>664760</td><td>21</td><td>male</td><td>4H42WR</td><td>Nissan</td><td>Altima</td><td>51739</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="query-label">// Query 3 — Gym check-in on January 9th (cross-reference with 48Z members)</p>
+    <div class="sql-block">
+      <div class="sql-block-header">
+        <span class="sql-lang">SQL</span>
+        <div class="sql-dots"><span></span><span></span><span></span></div>
+      </div>
+      <pre><span class="kw">SELECT</span> gc.<span class="col">membership_id</span>, gm.<span class="col">person_id</span>, gm.<span class="col">name</span>
+<span class="kw">FROM</span>   <span class="tbl">get_fit_now_check_in</span> gc
+<span class="kw">JOIN</span>   <span class="tbl">get_fit_now_member</span> gm
+         <span class="kw">ON</span> gc.membership_id <span class="op">=</span> gm.id
+<span class="kw">WHERE</span>  gc.check_in_date <span class="op">=</span> <span class="num">20180109</span>
+  <span class="kw">AND</span>  gm.id <span class="kw">LIKE</span> <span class="str">"48Z%"</span>
+  <span class="kw">AND</span>  gm.membership_status <span class="op">=</span> <span class="str">"gold"</span></pre>
+    </div>
+
+    <div class="finding">
+      <div class="finding-icon">🎯</div>
+      <p>The only person who appears in all three result sets — gold gym member with "48Z" bag, license plate containing "H42W", and present at the gym on Jan 9th — is <strong>Jeremy Bowers</strong> (person_id: <strong>67318</strong>).</p>
+    </div>
+  </div>
+
+  <!-- PART 1 VERDICT -->
+  <div class="verdict" style="margin-bottom:20px;">
+    <span class="verdict-tag">// SUSPECT IDENTIFIED — PART 1</span>
+    <h2>The Murderer is<br><span class="name">Jeremy Bowers</span></h2>
+    <p class="verdict-sub">person_id: 67318 &nbsp;·&nbsp; Gold Member: 48Z55 &nbsp;·&nbsp; Plate: 0H42W2</p>
+  </div>
+
+  <!-- PART 2 DIVIDER -->
+  <div class="part-divider">
+    <span class="label">◆ PART 2 — THE REAL VILLAIN ◆</span>
+  </div>
+
+  <!-- STEP 5 -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-number">STEP 05</div>
+      <div class="step-title">Interview the Murderer</div>
+    </div>
+    <p class="step-desc">Retrieve the killer's own interview transcript — he reveals who hired him.</p>
+
+    <div class="sql-block">
+      <div class="sql-block-header">
+        <span class="sql-lang">SQL</span>
+        <div class="sql-dots"><span></span><span></span><span></span></div>
+      </div>
+      <pre><span class="kw">SELECT</span> <span class="op">*</span>
+<span class="kw">FROM</span>   <span class="tbl">interview</span>
+<span class="kw">WHERE</span>  person_id <span class="op">=</span> <span class="num">67318</span></pre>
+    </div>
+
+    <div class="transcript">
+      <span class="witness">🎙 Jeremy Bowers (ID: 67318) — The Murderer</span>
+      I was hired by a <span class="clue">woman with a lot of money</span>. I don't know her name but I know she's around <span class="clue">5'5" (65") or 5'7" (67")</span>. She has <span class="clue">red hair</span> and she drives a <span class="clue">Tesla Model S</span>. I know that she attended the <span class="clue">SQL Symphony Concert 3 times in December 2017</span>.
+    </div>
+
+    <div class="finding">
+      <div class="finding-icon">📌</div>
+      <p><strong>Profile of the mastermind:</strong> <span class="badge badge-red">Female</span> <span class="badge badge-red">Red hair</span> <span class="badge badge-red">Height 65–67"</span> <span class="badge badge-red">Tesla Model S</span> <span class="badge badge-red">SQL Symphony Concert × 3 in Dec 2017</span></p>
+    </div>
+  </div>
+
+  <!-- STEP 6 -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-number">STEP 06</div>
+      <div class="step-title">Uncover the Mastermind</div>
+    </div>
+    <p class="step-desc">Combine all clues into a single optimized query — joining <code style="color:var(--neon-yellow)">person</code>, <code style="color:var(--neon-yellow)">drivers_license</code>, and <code style="color:var(--neon-yellow)">facebook_event_checkin</code> at once.</p>
+
+    <p class="query-label">// Optimized single query — solves Part 2 in one shot</p>
+    <div class="sql-block">
+      <div class="sql-block-header">
+        <span class="sql-lang">SQL</span>
+        <div class="sql-dots"><span></span><span></span><span></span></div>
+      </div>
+      <pre><span class="kw">SELECT</span>  p.<span class="col">name</span>
+<span class="kw">FROM</span>    <span class="tbl">person</span> p
+<span class="kw">JOIN</span>    <span class="tbl">facebook_event_checkin</span> fc
+          <span class="kw">ON</span> p.id <span class="op">=</span> fc.person_id
+<span class="kw">JOIN</span>    <span class="tbl">drivers_license</span> dl
+          <span class="kw">ON</span> p.license_id <span class="op">=</span> dl.id
+<span class="kw">WHERE</span>   dl.gender       <span class="op">=</span> <span class="str">"female"</span>
+  <span class="kw">AND</span>   dl.hair_color   <span class="op">=</span> <span class="str">"red"</span>
+  <span class="kw">AND</span>   dl.car_make     <span class="op">=</span> <span class="str">"Tesla"</span>
+  <span class="kw">AND</span>   dl.car_model    <span class="op">=</span> <span class="str">"Model S"</span>
+  <span class="kw">AND</span>   dl.height <span class="kw">BETWEEN</span> <span class="num">65</span> <span class="kw">AND</span> <span class="num">67</span>
+  <span class="kw">AND</span>   fc.event_name   <span class="op">=</span> <span class="str">"SQL Symphony Concert"</span>
+  <span class="kw">AND</span>   fc.date <span class="kw">LIKE</span>    <span class="str">"201712%"</span>
+<span class="kw">GROUP BY</span> fc.person_id
+<span class="kw">HAVING</span>   <span class="fn">COUNT</span>(fc.person_id) <span class="op">=</span> <span class="num">3</span>
+<span class="kw">ORDER BY</span> fc.person_id</pre>
+    </div>
+
+    <div class="result-block">
+      <div class="result-header">
+        <span>▶ RESULT</span>
+        <span class="rows-badge">1 row</span>
+      </div>
+      <div class="result-table-wrap">
+        <table>
+          <thead><tr><th>id</th><th>name</th><th>license_id</th><th>address</th><th>ssn</th><th>annual_income</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>99716</td><td class="highlight-row">Miranda Priestly</td><td>202298</td><td>1883 Golden Ave</td><td>987756388</td><td>$310,000</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="finding">
+      <div class="finding-icon">💰</div>
+      <p>Income confirmed at <strong>$310,000/year</strong> — consistent with being able to hire a contract killer. Miranda Priestly attended the SQL Symphony Concert exactly <strong>3 times in December 2017</strong>, matching the murderer's description precisely.</p>
+    </div>
+  </div>
+
+  <!-- FINAL VERDICT -->
+  <div class="verdict">
+    <span class="verdict-tag">// CASE CLOSED — THE REAL VILLAIN</span>
+    <h2>The Mastermind is<br><span class="name">Miranda Priestly</span></h2>
+    <p class="verdict-sub">person_id: 99716 &nbsp;·&nbsp; Annual Income: $310,000 &nbsp;·&nbsp; Tesla Model S — Plate: 500123</p>
+  </div>
+
+</div><!-- /container -->
+
+<footer class="author-footer">
+  <div class="author-inner">
+    <span class="author-tag">// Solution by</span>
+    <div class="author-name">Ankit</div>
+
+    <div class="author-links">
+      <a href="https://www.linkedin.com/in/ankit-80062b1b9/" target="_blank" class="author-link linkedin">
+        <span class="link-icon">💼</span> LinkedIn
+      </a>
+      <a href="https://github.com/ankit637836/" target="_blank" class="author-link github">
+        <span class="link-icon">🐙</span> GitHub
+      </a>
+      <a href="#" class="author-link website" title="Coming soon">
+        <span class="link-icon">🌐</span> Website <span style="font-size:9px;opacity:0.5;margin-left:4px;">(coming soon)</span>
+      </a>
+    </div>
+
+    <div class="footer-credits">
+      <p>
+        Challenge from &nbsp;<a href="https://mystery.knightlab.com/" target="_blank">mystery.knightlab.com</a>&nbsp; by Northwestern University Knight Lab
+        &nbsp;·&nbsp; Full SQL walkthrough documented by Ankit
+      </p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
