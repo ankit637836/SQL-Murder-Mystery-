@@ -162,7 +162,7 @@ Download sql_mystery.html → Open in any browser
 
 If GitHub Pages is enabled for this repo, the full styled walkthrough is live at:
 ```
-https://ankit637836.github.io/sql-murder-mystery/sql_mystery.html
+https://ankit637836.github.io/SQL-Murder-Mystery/sql_mystery.html
 ```
 
 **Option 3 — PDF**
