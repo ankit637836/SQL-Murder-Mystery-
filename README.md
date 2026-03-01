@@ -9,7 +9,7 @@
 
 **A complete SQL detective investigation — from a cold crime scene report to unmasking the true villain.**
 
-[📄 View Full Walkthrough (HTML)](./sql_mystery.html) · [🔗 Original Challenge](https://mystery.knightlab.com/) · [💼 My LinkedIn](https://www.linkedin.com/in/ankit-80062b1b9/) · [🐙 My GitHub](https://github.com/ankit637836/)
+[📄 View Full Walkthrough (HTML)](https://ankit637836.github.io/SQL-Murder-Mystery/sql_mystery.html) · [🔗 Original Challenge](https://mystery.knightlab.com/) · [💼 My LinkedIn](https://www.linkedin.com/in/ankit-80062b1b9/) · [🐙 My GitHub](https://github.com/ankit637836/)
 
 </div>
 
